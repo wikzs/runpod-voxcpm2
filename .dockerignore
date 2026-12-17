@@ -1,0 +1,12 @@
+.git
+.github
+__pycache__
+*.pyc
+*.pyo
+*.wav
+*.mp3
+*.mp4
+*.log
+.env
+*.secret
+build_and_push.sh
