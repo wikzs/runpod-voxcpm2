@@ -20,10 +20,12 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends libsndfile1 ffmpeg && \
     rm -rf /var/lib/apt/lists/*
 
-# Install voxcpm, soundfile, and runpod into the single Conda Python 3.11 env
+# Two-step pip install: voxcpm's unused gradio dep pins tomlkit<0.15 while runpod 2.5.0 needs tomlkit>=0.15.2.
+# Installing voxcpm+soundfile first, then runpod second resolves cleanly and preserves CUDA torch via constraints.
 RUN python3 -m pip install --no-cache-dir -c /tmp/torch-constraints.txt \
       voxcpm==2.0.3 \
-      soundfile==0.14.0 \
+      soundfile==0.14.0 && \
+    python3 -m pip install --no-cache-dir -c /tmp/torch-constraints.txt \
       runpod==2.5.0 && \
     rm -f /tmp/torch-constraints.txt
 
