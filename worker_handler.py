@@ -105,7 +105,7 @@ def _resolve_model_dir() -> tuple[str, str]:
         _log(f"Staging {VOL_MODEL_TAR} to local NVMe...")
         t0 = time.time()
         subprocess.run(
-            ["timeout", "90", "tar", "-xf", str(VOL_MODEL_TAR), "-C", str(LOCAL_MODEL_DIR)],
+            ["timeout", "240", "tar", "-xf", str(VOL_MODEL_TAR), "-C", str(LOCAL_MODEL_DIR)],
             check=True,
         )
         if _has_weights(LOCAL_MODEL_DIR):
@@ -116,7 +116,7 @@ def _resolve_model_dir() -> tuple[str, str]:
         _log(f"Staging {VOL_MODEL_DIR} to local NVMe...")
         t0 = time.time()
         subprocess.run(
-            ["timeout", "90", "cp", "-r", f"{VOL_MODEL_DIR}/.", str(LOCAL_MODEL_DIR)],
+            ["timeout", "240", "cp", "-r", f"{VOL_MODEL_DIR}/.", str(LOCAL_MODEL_DIR)],
             check=True,
         )
         _log(f"Staged Global Volume dir in {time.time() - t0:.1f}s")

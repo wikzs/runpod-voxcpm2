@@ -6,6 +6,8 @@ FROM pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    CC=/usr/bin/gcc \
+    CXX=/usr/bin/g++ \
     HF_HOME=/runpod-volume/huggingface-cache \
     HF_HUB_CACHE=/runpod-volume/huggingface-cache/hub
 
@@ -15,10 +17,11 @@ WORKDIR /app
 RUN python3 -c "import sys, torch, torchaudio; assert torch.version.cuda, 'No CUDA'; print('Base:', sys.executable, sys.version.split()[0], 'torch:', torch.__version__, 'torchaudio:', torchaudio.__version__, 'CUDA:', torch.version.cuda)" && \
     python3 -c "import torch, torchaudio; print('torch==' + torch.__version__.split('+')[0]); print('torchaudio==' + torchaudio.__version__.split('+')[0])" > /tmp/torch-constraints.txt
 
-# System audio libs required by soundfile, torchaudio, and torchcodec
+# System audio libs (soundfile/torchaudio/torchcodec) + gcc/g++ (required by Triton / torch.compile in VoxCPM2)
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends libsndfile1 ffmpeg && \
-    rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends libsndfile1 ffmpeg build-essential && \
+    rm -rf /var/lib/apt/lists/* && \
+    gcc --version
 
 # Two-step pip install: voxcpm's unused gradio dep pins tomlkit<0.15 while runpod 2.5.0 needs tomlkit>=0.15.2.
 # Installing voxcpm+soundfile first, then runpod second resolves cleanly and preserves CUDA torch via constraints.
@@ -32,7 +35,7 @@ RUN python3 -m pip install --no-cache-dir -c /tmp/torch-constraints.txt \
 # Bake handler into image (zero runtime pip install, zero secrets)
 COPY worker_handler.py /app/worker_handler.py
 
-# Sanity-check imports and verify CUDA torch remained intact (no GPU required)
-RUN python3 -c "import torch, torchaudio, soundfile, runpod; from voxcpm import VoxCPM; assert torch.version.cuda, 'CPU-only torch!'; print('Imports OK:', torch.__version__, 'CUDA:', torch.version.cuda)"
+# Sanity-check imports, CUDA torch build, and C compiler presence at build time (no GPU required)
+RUN python3 -c "import shutil, torch, torchaudio, soundfile, runpod; from voxcpm import VoxCPM; assert torch.version.cuda, 'CPU-only torch!'; assert shutil.which('gcc'), 'Missing gcc!'; print('Imports OK:', torch.__version__, 'CUDA:', torch.version.cuda, 'CC:', shutil.which('gcc'))"
 
 CMD ["python3", "-u", "/app/worker_handler.py"]
